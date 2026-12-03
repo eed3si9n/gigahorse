@@ -275,6 +275,7 @@ class ApacheHttpClient(config: Config) extends HttpClient {
         override def start(response: XResponse, contentType: ContentType): Unit =
           attempt(result) {
             handler.onStatusReceived(response.getCode())
+            handler.onHeadersReceived(response.getHeaders().toList)
           }
         // Triggered to obtain the capacity increment.
         override def capacityIncrement(): Int = handler.onCapacityIncrement
@@ -312,6 +313,7 @@ class ApacheHttpClient(config: Config) extends HttpClient {
         override def start(response: XResponse, contentType: ContentType): Unit =
           attempt(result) {
             handler.onStatusReceived(response.getCode())
+            handler.onHeadersReceived(response.getHeaders().toList)
           }
         // Triggered to obtain the capacity increment.
         override def capacityIncrement(): Int = handler.onCapacityIncrement
