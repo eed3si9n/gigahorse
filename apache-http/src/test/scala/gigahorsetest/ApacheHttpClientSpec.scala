@@ -25,14 +25,7 @@ import org.scalatest.*
 import scala.concurrent.Future
 import gigahorse.FileUtil
 import gigahorse.shaded.apache.org.apache.hc.core5
-import core5.http.{
-  EntityDetails,
-  Header as XHeader,
-  HttpHeaders,
-  HttpRequest,
-  Message,
-  URIScheme
-}
+import core5.http.{ EntityDetails, Header as XHeader, HttpHeaders, HttpRequest, Message, URIScheme }
 import core5.http.message.BasicHttpResponse
 import core5.http.nio.{ AsyncRequestConsumer, AsyncServerRequestHandler }
 import core5.http.nio.entity.BasicAsyncEntityConsumer
