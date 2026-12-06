@@ -17,6 +17,7 @@
 package gigahorsetest
 
 import java.net.InetSocketAddress
+import java.nio.{ ByteBuffer, CharBuffer }
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
@@ -24,7 +25,7 @@ import org.scalatest.*
 import scala.concurrent.Future
 import gigahorse.FileUtil
 import gigahorse.shaded.apache.org.apache.hc.core5
-import core5.http.{ EntityDetails, HttpHeaders, HttpRequest, Message, URIScheme }
+import core5.http.{ EntityDetails, Header as XHeader, HttpHeaders, HttpRequest, Message, URIScheme }
 import core5.http.message.BasicHttpResponse
 import core5.http.nio.{ AsyncRequestConsumer, AsyncServerRequestHandler }
 import core5.http.nio.entity.BasicAsyncEntityConsumer
@@ -35,13 +36,50 @@ import core5.http2.impl.nio.bootstrap.H2ServerBootstrap
 import core5.io.CloseMode
 
 class ApacheHttpClientSpec extends BaseHttpClientSpec {
-  import gigahorse.support.apachehttp.Gigahorse
+  import gigahorse.support.apachehttp.{
+    ApacheByteStreamHandler,
+    ApacheCharStreamHandler,
+    ApacheHttpClient,
+    Gigahorse
+  }
 
   test("withFollowRedirects(false) should disable redirects") {
     withHttp { http =>
       val request = Gigahorse.url(s"${testUrl}redirect").withFollowRedirects(false)
       http.processFull(request).map { response =>
         assert(response.status == 307)
+      }
+    }
+  }
+
+  test("processByteStream should pass the response headers to the handler") {
+    withHttp { http =>
+      val request = Gigahorse.url(s"${testUrl}redirect").withFollowRedirects(false)
+      val handler = new ApacheByteStreamHandler[Option[String]] {
+        @volatile var location: Option[String] = None
+        override def onHeadersReceived(headers: List[XHeader]): Unit =
+          location = headers.find(_.getName.equalsIgnoreCase("Location")).map(_.getValue)
+        override def onByteReceived(buf: ByteBuffer): Unit = ()
+        override def onCompleted(): Option[String] = location
+      }
+      http.asInstanceOf[ApacheHttpClient].processByteStream(request, handler).map { location =>
+        assert(location.exists(_.endsWith("/redirect-target")))
+      }
+    }
+  }
+
+  test("processCharStream should pass the response headers to the handler") {
+    withHttp { http =>
+      val request = Gigahorse.url(s"${testUrl}redirect").withFollowRedirects(false)
+      val handler = new ApacheCharStreamHandler[Option[String]] {
+        @volatile var location: Option[String] = None
+        override def onHeadersReceived(headers: List[XHeader]): Unit =
+          location = headers.find(_.getName.equalsIgnoreCase("Location")).map(_.getValue)
+        override def onCharReceived(buf: CharBuffer): Unit = ()
+        override def onCompleted(): Option[String] = location
+      }
+      http.asInstanceOf[ApacheHttpClient].processCharStream(request, handler).map { location =>
+        assert(location.exists(_.endsWith("/redirect-target")))
       }
     }
   }
